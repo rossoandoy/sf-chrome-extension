@@ -1,0 +1,8 @@
+{
+  "name": "sf-chrome-extension",
+  "version": "0.1.0",
+  "description": "Salesforce用Chrome拡張のscaffold生成 + 開発ガイダンス",
+  "skills": [
+    "skills/sf-chrome-extension/SKILL.md"
+  ]
+}

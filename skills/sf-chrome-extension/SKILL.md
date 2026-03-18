@@ -1,0 +1,143 @@
+---
+name: sf-chrome-extension
+description: >
+  Salesforce用Chrome拡張を新規scaffold生成し、開発をガイドする。
+  「SF Chrome拡張を作りたい」「Salesforce用のChrome Extensionを作って」
+  「SF拡張の新プロジェクト」「Chrome拡張でSFツールを作りたい」と言われたときに起動。
+  Salesforce Inspector Reloaded方式のcookie認証・REST/Tooling API・MV3アーキテクチャ。
+user-invocable: true
+---
+
+# SF Chrome Extension Scaffold Generator
+
+Salesforce用Chrome拡張（MV3）の新規プロジェクトをscaffold生成し、開発をガイドするスキル。
+
+## このスキルが提供するもの
+
+1. **Scaffold生成**: cookie認証 → REST/Tooling API → タブUI → CSV/XLSXエクスポートの完全な雛形
+2. **開発ガイダンス**: fetcher追加、タブ追加、エクスポート追加の定型手順
+3. **トラブルシューティング**: MV3制約、認証、API呼び出しの典型的な問題と解決策
+
+## アーキテクチャ概要
+
+- **認証**: SF ログイン済みブラウザの `sid` cookie を Bearer トークンとして利用（Connected App 不要）
+- **API**: REST API / Tooling API / SOQL で SF データを取得
+- **UI**: Popup（接続確認） → Dashboard（タブ切り替え + DataTable + エクスポート）
+- **ビルド**: esbuild（service-worker=iife, content=iife, pages=esm）
+- **テスト**: vitest
+- **スタイル**: SLDS サブセット
+
+## Scaffold 生成手順
+
+### 1. ヒアリング
+
+ユーザーに以下を確認する：
+
+- **プロジェクト名**: Chrome拡張の表示名（例: "SF Product Master Tool"）
+- **パッケージ名**: npm パッケージ名（例: "sf-product-master-tool"）。未指定ならプロジェクト名からケバブケースで自動生成。
+- **説明文**: 拡張機能の目的（例: "Salesforce product master configuration viewer"）
+- **サンプルオブジェクト**: 最初のfetcherで取得するオブジェクト（例: "Account"）。未指定なら "Account" をデフォルトに。
+
+### 2. ファイル生成
+
+`~/.claude/skills/sf-chrome-extension/templates/` 内の全テンプレートファイルを読み込み、以下のプレースホルダーを置換してプロジェクトディレクトリに書き出す：
+
+| プレースホルダー | 内容 |
+|---|---|
+| `{{PROJECT_NAME}}` | プロジェクト表示名 |
+| `{{PACKAGE_NAME}}` | npm パッケージ名 |
+| `{{DESCRIPTION}}` | 拡張機能の説明文 |
+| `{{SAMPLE_OBJECT}}` | サンプル fetcher のオブジェクト名 |
+
+テンプレートファイルの `.template` 拡張子を除去して出力する。
+
+### 3. アイコン生成
+
+`icons/` ディレクトリに 16x16, 48x48, 128x128 のプレースホルダーアイコンを作成する（SVG→PNG変換、または単色PNGを生成）。
+
+### 4. 初期セットアップ
+
+```bash
+cd <project-dir>
+npm install
+npm run build
+```
+
+ビルドが成功することを確認する。
+
+### 5. ユーザーへの案内
+
+生成完了後、以下を案内する：
+
+1. `chrome://extensions` を開く
+2. 「デベロッパーモード」をON
+3. 「パッケージ化されていない拡張機能を読み込む」→ `dist/` フォルダを選択
+4. SF にログインした状態で拡張アイコンをクリック
+5. 「Open Dashboard」でダッシュボードを開く
+
+## 開発ガイダンス
+
+### 新しい fetcher の追加
+
+1. `lib/types.ts` に行データの interface を追加（例: `ProductRow`）
+2. `lib/types.ts` の `ConfigCategory` union に新カテゴリを追加
+3. `lib/fetchers/<name>.ts` を作成:
+   - `fetch<Name>(onProgress?)` 関数をエクスポート
+   - `toolingQuery()` または `soqlQuery()` でデータ取得
+   - 結果を `{ rows, errors }` で返す
+
+詳細は `references/api-pattern.md` を参照。
+
+### 新しいタブの追加
+
+1. `dashboard/components/<name>-tab.ts` を作成:
+   - `HEADERS` 配列を定義（key + label）
+   - `init<Name>Tab(container)` 関数をエクスポート
+   - fetcher呼び出し → DataTable生成 → CSV/XLSXエクスポートボタン
+2. `dashboard/dashboard.html` に tab nav item + tab content div を追加
+3. `dashboard/dashboard.ts` に:
+   - `import { init<Name>Tab } from './components/<name>-tab'`
+   - `onTabFirstActivate('<categoryId>', () => init<Name>Tab(container))`
+
+詳細は `references/ui-pattern.md` を参照。
+
+### export-all への追加
+
+1. `lib/export-all.ts` に:
+   - fetcher の import を追加
+   - `CATEGORY_LABELS` にラベル追加
+   - `categories` 配列に追加
+   - tasks 配列に async タスクを追加（fetch → headers → sheets[N]）
+
+### テストの追加
+
+1. `lib/<module>.test.ts` を作成
+2. `import { describe, it, expect } from 'vitest'` でテスト記述
+3. `npm test` で実行
+
+## トラブルシューティング
+
+### `sid` cookie が取れない
+- `manifest.json` の `host_permissions` に対象ドメインが含まれているか確認
+- `permissions` に `"cookies"` が含まれているか確認
+- SF にログイン済みか確認
+
+### 401 エラー / セッション切れ
+- ブラウザで SF に再ログイン
+- Lightning ドメインではなく My Domain（`*.my.salesforce.com`）を使用しているか確認
+
+### Tooling API で取得できない項目
+- REST API（`/services/data/vXX.0/query/`）にフォールバック
+- `soqlQuery()` を使用する
+
+### esbuild で `chrome` が undefined
+- Service Worker / Content Script は `format: 'iife'` であること
+- Pages（popup/dashboard）は `format: 'esm'` + `<script type="module">` であること
+
+### CORS エラー
+- Chrome拡張からの fetch は `host_permissions` があれば CORS 制約を受けない
+- `host_permissions` にワイルドカード付きで対象ドメインを追加
+
+### `chrome.runtime.sendMessage` のエラー
+- Service Worker が停止している可能性 → MV3 ではバックグラウンドが自動停止する
+- Extension context が invalidated → 拡張をリロード

@@ -1,0 +1,134 @@
+/**
+ * Background service worker — cookie-based session management.
+ * Reads SF session cookie (sid) and resolves the correct SF host.
+ */
+
+import { getSfHost } from '../lib/auth';
+import { saveLastHost, loadLastHost } from '../lib/storage';
+import type { ConnectionState, SessionInfo } from '../lib/types';
+
+// --- Message types ---
+interface GetSessionMessage {
+  type: 'getSession';
+  hostname: string;
+}
+
+interface GetSfHostMessage {
+  type: 'getSfHost';
+  url: string;
+}
+
+interface GetStatusMessage {
+  type: 'getStatus';
+}
+
+interface SfDetectedMessage {
+  type: 'sfDetected';
+  sfHost: string;
+}
+
+type Message = GetSessionMessage | GetSfHostMessage | GetStatusMessage | SfDetectedMessage;
+
+chrome.runtime.onMessage.addListener(
+  (message: Message, _sender, sendResponse: (response: unknown) => void) => {
+    handleMessage(message).then(sendResponse).catch((err) => {
+      sendResponse({ error: err instanceof Error ? err.message : String(err) });
+    });
+    return true; // async response
+  },
+);
+
+async function handleMessage(message: Message): Promise<unknown> {
+  switch (message.type) {
+    case 'getSession':
+      return handleGetSession(message.hostname);
+    case 'getSfHost':
+      return handleGetSfHost(message.url);
+    case 'getStatus':
+      return handleGetStatus();
+    case 'sfDetected':
+      return handleSfDetected(message.sfHost);
+    default:
+      throw new Error(`Unknown message type: ${(message as { type: string }).type}`);
+  }
+}
+
+/**
+ * Get the sid cookie for the given SF hostname.
+ * The sid cookie value is a valid Bearer token for API calls.
+ */
+async function handleGetSession(hostname: string): Promise<SessionInfo> {
+  const url = `https://${hostname}`;
+  const cookie = await chrome.cookies.get({ url, name: 'sid' });
+
+  if (!cookie) {
+    // Try to find a sid cookie from any SF domain with a matching org ID
+    const allCookies = await chrome.cookies.getAll({ name: 'sid' });
+    const sfCookie = allCookies.find((c) =>
+      c.domain.endsWith('.salesforce.com') || c.domain.endsWith('.force.com'),
+    );
+    if (sfCookie) {
+      const cookieHost = sfCookie.domain.startsWith('.')
+        ? sfCookie.domain.slice(1)
+        : sfCookie.domain;
+      const apiHost = getSfHost(`https://${cookieHost}`) ?? cookieHost;
+      return { sessionId: sfCookie.value, hostname: apiHost };
+    }
+    throw new Error('sid cookie が見つかりません。Salesforce にログインしてください。');
+  }
+
+  return { sessionId: cookie.value, hostname };
+}
+
+/**
+ * Resolve the API hostname from a page URL.
+ */
+async function handleGetSfHost(url: string): Promise<{ sfHost: string | null }> {
+  const sfHost = getSfHost(url);
+  return { sfHost };
+}
+
+/**
+ * Check if we have an active SF session.
+ */
+async function handleGetStatus(): Promise<ConnectionState> {
+  // First check last known host
+  const lastHost = await loadLastHost();
+
+  if (lastHost) {
+    try {
+      const url = `https://${lastHost}`;
+      const cookie = await chrome.cookies.get({ url, name: 'sid' });
+      if (cookie) {
+        return { connected: true, hostname: lastHost };
+      }
+    } catch {
+      // Fall through to scan
+    }
+  }
+
+  // Scan all sid cookies for any active SF session
+  const allCookies = await chrome.cookies.getAll({ name: 'sid' });
+  const sfCookie = allCookies.find((c) =>
+    c.domain.endsWith('.salesforce.com'),
+  );
+
+  if (sfCookie) {
+    const cookieHost = sfCookie.domain.startsWith('.')
+      ? sfCookie.domain.slice(1)
+      : sfCookie.domain;
+    const hostname = getSfHost(`https://${cookieHost}`) ?? cookieHost;
+    await saveLastHost(hostname);
+    return { connected: true, hostname };
+  }
+
+  return { connected: false };
+}
+
+/**
+ * Content script detected a SF page — save the host.
+ */
+async function handleSfDetected(sfHost: string): Promise<{ ok: true }> {
+  await saveLastHost(sfHost);
+  return { ok: true };
+}

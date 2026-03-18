@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="../styles/slds-subset.css">
+  <link rel="stylesheet" href="popup.css">
+  <title>{{PROJECT_NAME}}</title>
+</head>
+<body>
+  <div class="slds-card popup-container">
+    <div class="slds-card__header">
+      <h2 class="slds-text-heading_small">{{PROJECT_NAME}}</h2>
+    </div>
+    <div class="slds-card__body slds-card__body_inner">
+
+      <!-- Connected State -->
+      <div id="connected-state" class="slds-hide">
+        <div class="slds-box slds-box_x-small slds-theme_success slds-m-bottom_small">
+          <p class="slds-text-body_small">
+            Connected to <strong id="hostname-display"></strong>
+          </p>
+          <p class="slds-text-body_small" id="username-display"></p>
+        </div>
+        <button id="btn-dashboard" class="slds-button slds-button_brand slds-button_stretch">
+          Open Dashboard
+        </button>
+      </div>
+
+      <!-- Not on SF page -->
+      <div id="not-sf-state" class="slds-hide">
+        <div class="slds-box slds-box_x-small slds-m-bottom_small" style="background: #f3f3f3;">
+          <p class="slds-text-body_small">
+            Salesforce のページを開いてから拡張アイコンをクリックしてください。
+          </p>
+        </div>
+      </div>
+
+      <!-- No session -->
+      <div id="no-session-state" class="slds-hide">
+        <div class="slds-box slds-box_x-small slds-m-bottom_small" style="background: #fef0e5;">
+          <p class="slds-text-body_small">
+            Salesforce にログインしてください。ログイン後、このページをリロードしてください。
+          </p>
+        </div>
+      </div>
+
+      <!-- Status / Error -->
+      <div id="status-message" class="slds-hide slds-m-top_small">
+        <div class="slds-notify slds-notify_toast" id="status-toast">
+          <p id="status-text" class="slds-text-body_small"></p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+  <script src="popup.js" type="module"></script>
+</body>
+</html>

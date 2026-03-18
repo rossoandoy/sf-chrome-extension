@@ -1,0 +1,251 @@
+body {
+  margin: 0;
+  padding: 0;
+  background: #f3f3f3;
+  font-family: 'Salesforce Sans', Arial, sans-serif;
+}
+
+.slds-page-header {
+  padding: 12px 24px;
+  display: flex;
+  align-items: center;
+}
+
+.slds-page-header__row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+}
+
+.slds-tabs_default {
+  margin: 0 24px;
+  background: #fff;
+  border-radius: 4px;
+  box-shadow: 0 2px 2px rgba(0, 0, 0, 0.05);
+}
+
+/* Toolbar above table */
+.table-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px;
+  border-bottom: 1px solid #e5e5e5;
+  gap: 12px;
+}
+
+.table-toolbar .filter-input {
+  flex: 1;
+  max-width: 400px;
+}
+
+.table-toolbar .toolbar-actions {
+  display: flex;
+  gap: 8px;
+}
+
+/* Loading state */
+.loading-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 48px;
+  gap: 12px;
+}
+
+.spinner {
+  width: 24px;
+  height: 24px;
+  border: 3px solid #e5e5e5;
+  border-top-color: #0070d2;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Error banner */
+.error-banner {
+  background: #fef0ef;
+  border: 1px solid #c23934;
+  border-radius: 4px;
+  padding: 12px 16px;
+  margin: 12px 16px;
+  color: #c23934;
+}
+
+.error-badge {
+  background: #c23934;
+  color: #fff;
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 11px;
+  margin-left: 4px;
+}
+
+/* Data Table */
+.data-table-wrapper {
+  overflow-x: auto;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.data-table th {
+  background: #fafaf9;
+  font-weight: 700;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #514f4d;
+  padding: 8px 12px;
+  border-bottom: 1px solid #e5e5e5;
+  text-align: left;
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.data-table th:hover {
+  background: #ecebea;
+}
+
+.data-table th .sort-icon {
+  margin-left: 4px;
+  font-size: 10px;
+}
+
+.data-table td {
+  padding: 6px 12px;
+  border-bottom: 1px solid #e5e5e5;
+  font-size: 13px;
+  color: #080707;
+  max-width: 300px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.data-table tr:hover td {
+  background: #f3f3f3;
+}
+
+/* Group header row */
+.data-table tr.group-header td {
+  background: #f0f0f0;
+  font-weight: 700;
+  font-size: 13px;
+  color: #0070d2;
+  padding: 10px 12px;
+  border-bottom: 2px solid #d8d8d8;
+}
+
+/* Row count badge */
+.row-count {
+  font-size: 12px;
+  color: #706e6b;
+  font-weight: normal;
+}
+
+/* ── Export All Modal ── */
+
+.export-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.export-modal {
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+  width: 100%;
+  max-width: 480px;
+  overflow: hidden;
+}
+
+.export-modal__header {
+  padding: 16px 20px;
+  border-bottom: 1px solid #e5e5e5;
+}
+
+.export-modal__header h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.export-modal__body {
+  padding: 16px 20px;
+}
+
+.export-modal__footer {
+  padding: 12px 20px;
+  border-top: 1px solid #e5e5e5;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+/* Progress list */
+.export-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.export-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+}
+
+.export-status {
+  width: 20px;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.export-status--pending { color: #706e6b; }
+.export-status--loading { color: #0070d2; }
+.export-status--done    { color: #04844b; }
+.export-status--error   { color: #c23934; }
+
+.export-label {
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.export-detail {
+  font-size: 12px;
+  color: #706e6b;
+  margin-left: auto;
+}
+
+.export-complete-msg {
+  color: #04844b;
+  font-weight: 600;
+  font-size: 13px;
+}
+
+/* Small spinner for loading status */
+.spinner-sm {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border: 2px solid #e5e5e5;
+  border-top-color: #0070d2;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}

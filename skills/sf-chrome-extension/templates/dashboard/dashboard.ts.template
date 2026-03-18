@@ -1,0 +1,77 @@
+/** Dashboard entry point — tab navigation + lazy tab initialization. */
+
+import { initTabContainer } from './components/tab-container';
+import { initSampleTab } from './components/sample-tab';
+import { setCurrentHost, getUserInfo } from '../lib/sf-api';
+import { exportAll } from '../lib/export-all';
+import type { ExportAllProgress } from '../lib/export-all';
+import { showExportAllModal } from './components/export-all-modal';
+import type { ConnectionState } from '../lib/types';
+
+async function init() {
+  const badge = document.getElementById('connection-badge')!;
+  const exportAllBtn = document.getElementById('btn-export-all') as HTMLButtonElement;
+
+  // Get sfHost from URL parameter
+  const params = new URLSearchParams(location.search);
+  const sfHost = params.get('host');
+
+  if (!sfHost) {
+    // Fallback: ask background for any known session
+    const status = await chrome.runtime.sendMessage({ type: 'getStatus' }) as ConnectionState;
+    if (status.connected && status.hostname) {
+      setCurrentHost(status.hostname);
+      badge.textContent = status.hostname;
+      badge.className = 'slds-badge';
+      badge.style.background = '#04844b';
+      badge.style.color = '#fff';
+      exportAllBtn.disabled = false;
+    } else {
+      badge.textContent = 'Not Connected';
+      badge.style.background = '#c23934';
+      badge.style.color = '#fff';
+      return;
+    }
+  } else {
+    setCurrentHost(sfHost);
+    badge.textContent = sfHost;
+    badge.className = 'slds-badge';
+    badge.style.background = '#04844b';
+    badge.style.color = '#fff';
+    exportAllBtn.disabled = false;
+
+    // Try to get username (non-blocking)
+    getUserInfo(sfHost).then((info) => {
+      badge.textContent = `${info.username} (${sfHost})`;
+    }).catch(() => {});
+  }
+
+  // Export All button handler
+  exportAllBtn.addEventListener('click', async () => {
+    exportAllBtn.disabled = true;
+    const modal = showExportAllModal();
+
+    let latestProgress: ExportAllProgress[] = [];
+    try {
+      await exportAll((progress) => {
+        modal.update(progress);
+        latestProgress = progress;
+      });
+      const hasErrors = latestProgress.some((p) => p.status === 'error');
+      modal.showComplete(hasErrors);
+    } catch {
+      modal.showComplete(true);
+    } finally {
+      exportAllBtn.disabled = false;
+    }
+  });
+
+  // Initialize tab navigation
+  initTabContainer();
+
+  // Load sample data immediately (default active tab)
+  const container = document.getElementById('tab-content-sample')!;
+  initSampleTab(container);
+}
+
+init();

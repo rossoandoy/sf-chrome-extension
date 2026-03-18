@@ -1,0 +1,53 @@
+/** Tab navigation component with lazy-load support. */
+
+type TabCallback = () => void;
+const activatedTabs = new Set<string>();
+const tabCallbacks = new Map<string, TabCallback>();
+
+/** Register a callback that fires once, on first activation of a tab. */
+export function onTabFirstActivate(tabId: string, callback: TabCallback): void {
+  tabCallbacks.set(tabId, callback);
+}
+
+export function initTabContainer() {
+  const tabs = document.querySelectorAll<HTMLAnchorElement>('.slds-tabs_default__link');
+  const items = document.querySelectorAll<HTMLLIElement>('.slds-tabs_default__item');
+
+  tabs.forEach((tab) => {
+    tab.addEventListener('click', (e) => {
+      e.preventDefault();
+      const targetTab = tab.dataset.tab;
+      if (!targetTab) return;
+
+      // Update tab items
+      items.forEach((item) => item.classList.remove('slds-is-active'));
+      tab.closest('.slds-tabs_default__item')?.classList.add('slds-is-active');
+
+      // Update tab content
+      document.querySelectorAll('.slds-tabs_default__content').forEach((content) => {
+        content.classList.add('slds-hide');
+        content.classList.remove('slds-show');
+      });
+
+      const targetContent = document.getElementById(`tab-content-${targetTab}`);
+      if (targetContent) {
+        targetContent.classList.remove('slds-hide');
+        targetContent.classList.add('slds-show');
+      }
+
+      // Update aria
+      tabs.forEach((t) => t.setAttribute('aria-selected', 'false'));
+      tab.setAttribute('aria-selected', 'true');
+
+      // Fire lazy-load callback on first activation
+      if (!activatedTabs.has(targetTab)) {
+        activatedTabs.add(targetTab);
+        const callback = tabCallbacks.get(targetTab);
+        if (callback) {
+          callback();
+          tabCallbacks.delete(targetTab);
+        }
+      }
+    });
+  });
+}

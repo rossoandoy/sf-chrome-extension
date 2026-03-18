@@ -1,0 +1,46 @@
+/**
+ * Sample fetcher: retrieves field definitions for the {{SAMPLE_OBJECT}} object.
+ * Replace or extend this with your own data retrieval logic.
+ */
+
+import { toolingQuery } from '../sf-api';
+import { formatValue } from '../sf-query';
+import type { FieldDefinition, SampleRow } from '../types';
+
+export interface SampleFetcherResult {
+  rows: SampleRow[];
+  errors: string[];
+}
+
+export async function fetchSampleData(
+  onProgress?: (msg: string) => void,
+): Promise<SampleFetcherResult> {
+  const allRows: SampleRow[] = [];
+  const errors: string[] = [];
+
+  onProgress?.('Querying {{SAMPLE_OBJECT}} field definitions...');
+
+  try {
+    const fields = await toolingQuery<FieldDefinition>(
+      "SELECT QualifiedApiName, Label, DataType FROM FieldDefinition " +
+      "WHERE EntityDefinition.QualifiedApiName = '{{SAMPLE_OBJECT}}' ORDER BY QualifiedApiName",
+    );
+
+    for (const field of fields) {
+      allRows.push({
+        objectApiName: '{{SAMPLE_OBJECT}}',
+        fieldApiName: field.QualifiedApiName,
+        fieldLabel: field.Label ?? '',
+        fieldDataType: field.DataType ?? '',
+        lastModifiedDate: '',
+      });
+    }
+
+    onProgress?.(`Found ${allRows.length} fields`);
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    errors.push(`{{SAMPLE_OBJECT}}: ${msg}`);
+  }
+
+  return { rows: allRows, errors };
+}

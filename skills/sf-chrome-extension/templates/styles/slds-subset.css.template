@@ -1,0 +1,177 @@
+/**
+ * SLDS Subset — minimal styles for the components we use.
+ * Extracted from Salesforce Lightning Design System.
+ * Components: card, button, input, tabs, badge, form, box, utilities.
+ */
+
+/* ===== Reset & Base ===== */
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  font-family: 'Salesforce Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #080707;
+  margin: 0;
+}
+
+/* ===== Card ===== */
+.slds-card {
+  background: #fff;
+  border: 1px solid #e5e5e5;
+  border-radius: 4px;
+}
+.slds-card__header { padding: 12px 16px; border-bottom: 1px solid #e5e5e5; }
+.slds-card__body { padding: 0; }
+.slds-card__body_inner { padding: 16px; }
+
+/* ===== Button ===== */
+.slds-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 12px;
+  height: 32px;
+  font-size: 13px;
+  font-weight: 400;
+  border: 1px solid #e5e5e5;
+  border-radius: 4px;
+  background: #fff;
+  color: #0070d2;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background 0.1s, border-color 0.1s;
+}
+.slds-button:hover { background: #f3f3f3; }
+.slds-button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.slds-button_brand {
+  background: #0070d2;
+  border-color: #0070d2;
+  color: #fff;
+}
+.slds-button_brand:hover { background: #005fb2; }
+
+.slds-button_neutral {
+  background: #fff;
+  border-color: #dddbda;
+  color: #0070d2;
+}
+.slds-button_neutral:hover { background: #f3f3f3; }
+
+.slds-button_destructive {
+  background: #c23934;
+  border-color: #c23934;
+  color: #fff;
+}
+.slds-button_destructive:hover { background: #a61a14; }
+
+/* ===== Input ===== */
+.slds-input {
+  display: block;
+  width: 100%;
+  padding: 0 12px;
+  height: 32px;
+  font-size: 13px;
+  border: 1px solid #dddbda;
+  border-radius: 4px;
+  background: #fff;
+  color: #080707;
+  transition: border-color 0.1s, box-shadow 0.1s;
+}
+.slds-input:focus {
+  outline: none;
+  border-color: #0070d2;
+  box-shadow: 0 0 3px #0070d2;
+}
+.slds-input::placeholder { color: #706e6b; }
+
+/* ===== Form ===== */
+.slds-form-element { margin-bottom: 0; }
+.slds-form-element__label {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  color: #3e3e3c;
+  margin-bottom: 4px;
+}
+.slds-form-element__control { position: relative; }
+
+/* ===== Tabs ===== */
+.slds-tabs_default__nav {
+  display: flex;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-bottom: 2px solid #e5e5e5;
+}
+.slds-tabs_default__item {
+  margin-bottom: -2px;
+}
+.slds-tabs_default__link {
+  display: block;
+  padding: 12px 16px;
+  font-size: 13px;
+  font-weight: 400;
+  color: #3e3e3c;
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.slds-tabs_default__link:hover {
+  color: #0070d2;
+  border-bottom-color: #0070d2;
+}
+.slds-tabs_default__item.slds-is-active .slds-tabs_default__link {
+  color: #0070d2;
+  border-bottom-color: #0070d2;
+  font-weight: 700;
+}
+.slds-tabs_default__content { padding: 0; }
+
+/* ===== Badge ===== */
+.slds-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  border-radius: 12px;
+  background: #ecebea;
+  color: #3e3e3c;
+  white-space: nowrap;
+}
+.slds-badge_inverse { background: #706e6b; color: #fff; }
+.slds-badge_lightest { background: #f3f3f3; color: #706e6b; font-weight: 400; }
+
+/* ===== Box ===== */
+.slds-box { padding: 12px; border: 1px solid #e5e5e5; border-radius: 4px; }
+.slds-box_x-small { padding: 8px 12px; }
+
+/* ===== Page Header ===== */
+.slds-page-header {
+  background: #fff;
+  border-bottom: 1px solid #e5e5e5;
+}
+.slds-page-header__title {
+  font-size: 18px;
+  font-weight: 700;
+  color: #080707;
+  margin: 0;
+}
+
+/* ===== Text ===== */
+.slds-text-heading_small { font-size: 14px; font-weight: 700; margin: 0; }
+.slds-text-body_small { font-size: 12px; }
+.slds-text-body_regular { font-size: 13px; }
+.slds-text-color_weak { color: #706e6b; }
+
+/* ===== Utilities ===== */
+.slds-hide { display: none !important; }
+.slds-show { display: block !important; }
+.slds-truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.slds-m-bottom_small { margin-bottom: 12px; }
+.slds-m-bottom_x-small { margin-bottom: 8px; }
+.slds-m-top_small { margin-top: 12px; }
+.slds-m-left_xx-small { margin-left: 4px; }
+.slds-p-around_large { padding: 24px; }

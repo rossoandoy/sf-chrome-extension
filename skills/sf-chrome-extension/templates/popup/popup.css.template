@@ -1,0 +1,35 @@
+body {
+  margin: 0;
+  padding: 0;
+  min-width: 360px;
+}
+
+.popup-container {
+  padding: 16px;
+}
+
+.slds-button_stretch {
+  width: 100%;
+}
+
+.slds-theme_success {
+  background-color: #04844b;
+  color: #fff;
+  border-radius: 4px;
+  padding: 8px 12px;
+}
+
+.slds-theme_success strong {
+  color: #fff;
+}
+
+#status-message .slds-notify_toast {
+  padding: 8px 12px;
+  border-radius: 4px;
+  background-color: #c23934;
+  color: #fff;
+}
+
+#status-message .slds-notify_toast.toast-info {
+  background-color: #0070d2;
+}

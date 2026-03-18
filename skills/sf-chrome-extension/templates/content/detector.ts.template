@@ -1,0 +1,33 @@
+/**
+ * Content script — detects Salesforce pages and notifies the background worker.
+ * Injected into SF domains via manifest.json content_scripts.
+ */
+
+(function () {
+  // Determine if this is actually a SF page (not just a matching domain)
+  const isSfPage =
+    document.querySelector('body.sfdcBody') !== null ||
+    document.getElementById('auraLoadingBox') !== null ||
+    document.querySelector('meta[name="salesforce"]') !== null ||
+    document.querySelector('[data-aura-rendered-by]') !== null ||
+    location.hostname.endsWith('.my.salesforce.com') ||
+    location.hostname.endsWith('.lightning.force.com');
+
+  if (!isSfPage) return;
+
+  // Notify background with the current hostname
+  chrome.runtime.sendMessage({
+    type: 'getSfHost',
+    url: location.href,
+  }).then((response: unknown) => {
+    const res = response as { sfHost: string | null };
+    if (res?.sfHost) {
+      chrome.runtime.sendMessage({
+        type: 'sfDetected',
+        sfHost: res.sfHost,
+      });
+    }
+  }).catch(() => {
+    // Extension context may be invalidated; ignore
+  });
+})();

@@ -1,0 +1,92 @@
+/**
+ * Export All progress modal — shows checklist of categories with live status.
+ */
+
+import type { ExportAllProgress } from '../../lib/export-all';
+
+let modalEl: HTMLDivElement | null = null;
+
+function statusIcon(status: ExportAllProgress['status']): string {
+  switch (status) {
+    case 'pending': return '<span class="export-status export-status--pending">&#9711;</span>';
+    case 'loading': return '<span class="export-status export-status--loading"><span class="spinner-sm"></span></span>';
+    case 'done': return '<span class="export-status export-status--done">&#10003;</span>';
+    case 'error': return '<span class="export-status export-status--error">&#10007;</span>';
+  }
+}
+
+function renderList(progress: ExportAllProgress[]): string {
+  return progress.map((p) => {
+    const detail = p.message ? `<span class="export-detail">${escapeHtml(p.message)}</span>` : '';
+    return `<li class="export-item export-item--${p.status}">
+      ${statusIcon(p.status)}
+      <span class="export-label">${escapeHtml(p.label)}</span>
+      ${detail}
+    </li>`;
+  }).join('');
+}
+
+export function showExportAllModal(): {
+  update: (progress: ExportAllProgress[]) => void;
+  close: () => void;
+  showComplete: (hasErrors: boolean) => void;
+} {
+  // Remove existing modal if any
+  closeExportAllModal();
+
+  modalEl = document.createElement('div');
+  modalEl.className = 'export-modal-overlay';
+  modalEl.innerHTML = `
+    <div class="export-modal">
+      <div class="export-modal__header">
+        <h2>Export All XLSX</h2>
+      </div>
+      <div class="export-modal__body">
+        <ul id="export-all-list" class="export-list"></ul>
+      </div>
+      <div class="export-modal__footer">
+        <button id="btn-export-modal-close" class="slds-button slds-button_neutral" style="display:none">Close</button>
+      </div>
+    </div>`;
+
+  document.body.appendChild(modalEl);
+
+  const listEl = modalEl.querySelector('#export-all-list')!;
+  const closeBtn = modalEl.querySelector('#btn-export-modal-close') as HTMLButtonElement;
+
+  closeBtn.addEventListener('click', closeExportAllModal);
+
+  return {
+    update(progress: ExportAllProgress[]) {
+      listEl.innerHTML = renderList(progress);
+    },
+    close: closeExportAllModal,
+    showComplete(hasErrors: boolean) {
+      closeBtn.style.display = '';
+      if (!hasErrors) {
+        const footer = modalEl?.querySelector('.export-modal__footer');
+        if (footer) {
+          const msg = document.createElement('span');
+          msg.className = 'export-complete-msg';
+          msg.textContent = 'Download started!';
+          footer.insertBefore(msg, closeBtn);
+        }
+        // Auto-close after 2s if no errors
+        setTimeout(closeExportAllModal, 2000);
+      }
+    },
+  };
+}
+
+function closeExportAllModal(): void {
+  if (modalEl) {
+    modalEl.remove();
+    modalEl = null;
+  }
+}
+
+function escapeHtml(text: string): string {
+  const div = document.createElement('div');
+  div.textContent = text;
+  return div.innerHTML;
+}

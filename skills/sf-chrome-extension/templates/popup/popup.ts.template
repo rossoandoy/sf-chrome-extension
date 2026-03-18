@@ -1,0 +1,102 @@
+/** Popup script — auto-detect SF connection via session cookie. */
+
+import type { ConnectionState, SessionInfo } from '../lib/types';
+
+const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+
+const connectedState = $<HTMLDivElement>('connected-state');
+const notSfState = $<HTMLDivElement>('not-sf-state');
+const noSessionState = $<HTMLDivElement>('no-session-state');
+const btnDashboard = $<HTMLButtonElement>('btn-dashboard');
+const hostnameDisplay = $<HTMLElement>('hostname-display');
+const usernameDisplay = $<HTMLElement>('username-display');
+const statusMessage = $<HTMLDivElement>('status-message');
+const statusText = $<HTMLElement>('status-text');
+const statusToast = $<HTMLElement>('status-toast');
+
+let detectedHost: string | null = null;
+
+function showStatus(text: string, isError = true) {
+  statusText.textContent = text;
+  statusToast.classList.toggle('toast-info', !isError);
+  statusMessage.classList.remove('slds-hide');
+}
+
+function showConnected(hostname: string, username?: string) {
+  connectedState.classList.remove('slds-hide');
+  notSfState.classList.add('slds-hide');
+  noSessionState.classList.add('slds-hide');
+  hostnameDisplay.textContent = hostname;
+  usernameDisplay.textContent = username ?? '';
+}
+
+function showNotSfPage() {
+  connectedState.classList.add('slds-hide');
+  notSfState.classList.remove('slds-hide');
+  noSessionState.classList.add('slds-hide');
+}
+
+function showNoSession() {
+  connectedState.classList.add('slds-hide');
+  notSfState.classList.add('slds-hide');
+  noSessionState.classList.remove('slds-hide');
+}
+
+async function init() {
+  // Get the active tab URL
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  const tabUrl = tab?.url;
+
+  if (!tabUrl) {
+    showNotSfPage();
+    return;
+  }
+
+  // Ask background to resolve SF host from tab URL
+  const hostResult = await chrome.runtime.sendMessage({
+    type: 'getSfHost',
+    url: tabUrl,
+  }) as { sfHost: string | null };
+
+  if (!hostResult?.sfHost) {
+    // Not on a SF page — check if we have any active session anyway
+    const status = await chrome.runtime.sendMessage({ type: 'getStatus' }) as ConnectionState;
+    if (status.connected && status.hostname) {
+      detectedHost = status.hostname;
+      showConnected(status.hostname, status.username);
+    } else {
+      showNotSfPage();
+    }
+    return;
+  }
+
+  detectedHost = hostResult.sfHost;
+
+  // Try to get session for this host
+  try {
+    const session = await chrome.runtime.sendMessage({
+      type: 'getSession',
+      hostname: detectedHost,
+    }) as SessionInfo & { error?: string };
+
+    if (session.error || !session.sessionId) {
+      showNoSession();
+      return;
+    }
+
+    showConnected(detectedHost);
+  } catch {
+    showNoSession();
+  }
+}
+
+btnDashboard.addEventListener('click', () => {
+  if (detectedHost) {
+    const dashUrl = chrome.runtime.getURL(
+      `dashboard/dashboard.html?host=${encodeURIComponent(detectedHost)}`,
+    );
+    chrome.tabs.create({ url: dashUrl });
+  }
+});
+
+init();

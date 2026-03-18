@@ -1,0 +1,156 @@
+/** Salesforce REST / Tooling API client using session cookie auth. */
+
+import type { SoqlResult, SessionInfo } from './types';
+
+const API_VERSION = 'v66.0';
+
+export class SfApiError extends Error {
+  constructor(
+    message: string,
+    public status: number,
+    public body?: string,
+  ) {
+    super(message);
+    this.name = 'SfApiError';
+  }
+}
+
+/** Get session info from the background service worker. */
+async function getSession(hostname: string): Promise<SessionInfo> {
+  const response = await chrome.runtime.sendMessage({
+    type: 'getSession',
+    hostname,
+  }) as SessionInfo & { error?: string };
+
+  if (response.error) {
+    throw new Error(response.error);
+  }
+  if (!response.sessionId) {
+    throw new Error(
+      'Salesforce にログインしていないか、セッションが切れています。ブラウザで SF にログインし直してください。',
+    );
+  }
+  return response;
+}
+
+async function sfFetch(url: string, token: string): Promise<Response> {
+  return fetch(url, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: 'application/json',
+    },
+  });
+}
+
+/** Generic authenticated GET. On 401, throws with a re-login message. */
+async function authenticatedGet<T>(
+  hostname: string,
+  path: string,
+): Promise<T> {
+  const session = await getSession(hostname);
+  const baseUrl = `https://${session.hostname}`;
+  const url = `${baseUrl}${path}`;
+
+  const response = await sfFetch(url, session.sessionId);
+
+  if (response.status === 401) {
+    throw new SfApiError(
+      'セッションが切れました。Salesforce にログインし直してください。',
+      401,
+    );
+  }
+
+  if (!response.ok) {
+    const body = await response.text();
+    throw new SfApiError(`API request failed: ${path}`, response.status, body);
+  }
+
+  return response.json();
+}
+
+// --- Module-level hostname state ---
+let _currentHost: string | null = null;
+
+export function setCurrentHost(hostname: string): void {
+  _currentHost = hostname;
+}
+
+export function getCurrentHost(): string | null {
+  return _currentHost;
+}
+
+function requireHost(): string {
+  if (!_currentHost) {
+    throw new Error('Salesforce host が設定されていません。SF ページから Dashboard を開いてください。');
+  }
+  return _currentHost;
+}
+
+/** Execute a Tooling API SOQL query with automatic pagination. */
+export async function toolingQuery<T = Record<string, unknown>>(
+  soql: string,
+): Promise<T[]> {
+  const host = requireHost();
+  const encoded = encodeURIComponent(soql);
+  let result = await authenticatedGet<SoqlResult<T>>(
+    host,
+    `/services/data/${API_VERSION}/tooling/query/?q=${encoded}`,
+  );
+
+  const records = [...result.records];
+
+  while (!result.done && result.nextRecordsUrl) {
+    result = await authenticatedGet<SoqlResult<T>>(host, result.nextRecordsUrl);
+    records.push(...result.records);
+  }
+
+  return records;
+}
+
+/** Execute a standard SOQL query with automatic pagination. */
+export async function soqlQuery<T = Record<string, unknown>>(
+  soql: string,
+): Promise<T[]> {
+  const host = requireHost();
+  const encoded = encodeURIComponent(soql);
+  let result = await authenticatedGet<SoqlResult<T>>(
+    host,
+    `/services/data/${API_VERSION}/query/?q=${encoded}`,
+  );
+
+  const records = [...result.records];
+
+  while (!result.done && result.nextRecordsUrl) {
+    result = await authenticatedGet<SoqlResult<T>>(host, result.nextRecordsUrl);
+    records.push(...result.records);
+  }
+
+  return records;
+}
+
+/** Describe an SObject via Tooling API (e.g. to get customSettingsType). */
+export async function toolingDescribe(objectName: string): Promise<Record<string, unknown>> {
+  const host = requireHost();
+  return authenticatedGet(
+    host,
+    `/services/data/${API_VERSION}/tooling/sobjects/${objectName}/describe/`,
+  );
+}
+
+/** Get user identity info. */
+export async function getUserInfo(hostname: string): Promise<{ username: string; display_name: string }> {
+  const session = await getSession(hostname);
+  const baseUrl = `https://${session.hostname}`;
+
+  const response = await sfFetch(`${baseUrl}/services/oauth2/userinfo`, session.sessionId);
+
+  if (response.status === 401) {
+    throw new SfApiError('セッションが切れました。', 401);
+  }
+  if (!response.ok) {
+    throw new SfApiError('Failed to get user info', response.status);
+  }
+
+  const data = await response.json();
+  return { username: data.preferred_username ?? data.email, display_name: data.name };
+}

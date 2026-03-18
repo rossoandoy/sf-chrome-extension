@@ -1,0 +1,73 @@
+/**
+ * Export All orchestrator — fetches all config categories in parallel
+ * and produces a single XLSX workbook.
+ */
+
+import { fetchSampleData } from './fetchers/sample-fetcher';
+import { downloadXlsx } from './export';
+import type { ConfigCategory } from './types';
+
+export interface ExportAllProgress {
+  category: ConfigCategory;
+  label: string;
+  status: 'pending' | 'loading' | 'done' | 'error';
+  message?: string;
+}
+
+type SheetData = { name: string; headers: string[]; rows: string[][] };
+
+const CATEGORY_LABELS: Record<ConfigCategory, string> = {
+  sample: '{{SAMPLE_OBJECT}} Fields',
+};
+
+export async function exportAll(
+  onProgress: (progress: ExportAllProgress[]) => void,
+): Promise<void> {
+  const categories: ConfigCategory[] = ['sample'];
+
+  const progressState: ExportAllProgress[] = categories.map((cat) => ({
+    category: cat,
+    label: CATEGORY_LABELS[cat],
+    status: 'pending',
+  }));
+
+  const updateProgress = (cat: ConfigCategory, status: ExportAllProgress['status'], message?: string) => {
+    const item = progressState.find((p) => p.category === cat)!;
+    item.status = status;
+    item.message = message;
+    onProgress([...progressState]);
+  };
+
+  onProgress([...progressState]);
+
+  const sheets: (SheetData | null)[] = new Array(categories.length).fill(null);
+
+  const tasks = [
+    (async () => {
+      updateProgress('sample', 'loading');
+      try {
+        const { rows } = await fetchSampleData();
+        const headers = ['objectApiName', 'fieldApiName', 'fieldLabel', 'fieldDataType', 'lastModifiedDate'];
+        sheets[0] = {
+          name: '{{SAMPLE_OBJECT}}Fields',
+          headers,
+          rows: rows.map((r) => headers.map((h) => r[h as keyof typeof r])),
+        };
+        updateProgress('sample', 'done', `${rows.length} rows`);
+      } catch (err) {
+        updateProgress('sample', 'error', err instanceof Error ? err.message : String(err));
+      }
+    })(),
+  ];
+
+  await Promise.allSettled(tasks);
+
+  const validSheets = sheets.filter((s): s is SheetData => s !== null);
+
+  if (validSheets.length === 0) {
+    throw new Error('All data fetches failed. No sheets to export.');
+  }
+
+  const filename = '{{PACKAGE_NAME}}_export.xlsx';
+  await downloadXlsx(filename, validSheets);
+}

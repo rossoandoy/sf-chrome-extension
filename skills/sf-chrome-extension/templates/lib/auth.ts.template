@@ -1,0 +1,61 @@
+/**
+ * Cookie-based authentication for Salesforce.
+ *
+ * Reads the session cookie (sid) set by the SF login flow.
+ * The sid value can be used directly as a Bearer token for API calls.
+ * No Connected App or OAuth flow required.
+ */
+
+/**
+ * Convert a Lightning/VisualForce hostname to the My Domain API hostname.
+ *
+ * Examples:
+ *   "mycompany.lightning.force.com" → "mycompany.my.salesforce.com"
+ *   "mycompany.my.salesforce.com"  → "mycompany.my.salesforce.com" (no change)
+ *   "mycompany--sandbox.sandbox.lightning.force.com" → "mycompany--sandbox.sandbox.my.salesforce.com"
+ */
+export function toApiHostname(hostname: string): string {
+  // Lightning domain → My Domain
+  const lightningMatch = hostname.match(
+    /^(.+?)\.(?:(sandbox|develop|scratch)\.)?lightning\.force\.com$/i,
+  );
+  if (lightningMatch) {
+    const [, prefix, env] = lightningMatch;
+    return env
+      ? `${prefix}.${env}.my.salesforce.com`
+      : `${prefix}.my.salesforce.com`;
+  }
+
+  // VisualForce domain → My Domain
+  const vfMatch = hostname.match(
+    /^(.+?)(?:--[a-z0-9]+)?\.(?:vf|visualforce)\.(?:force\.)?com$/i,
+  );
+  if (vfMatch) {
+    const [, prefix] = vfMatch;
+    return `${prefix}.my.salesforce.com`;
+  }
+
+  return hostname;
+}
+
+/**
+ * Extract the Salesforce host from a URL.
+ * Returns null if the URL is not a Salesforce page.
+ */
+export function getSfHost(url: string): string | null {
+  try {
+    const parsed = new URL(url);
+    const { hostname } = parsed;
+
+    if (
+      hostname.endsWith('.salesforce.com') ||
+      hostname.endsWith('.force.com')
+    ) {
+      return toApiHostname(hostname);
+    }
+
+    return null;
+  } catch {
+    return null;
+  }
+}

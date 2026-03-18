@@ -1,0 +1,180 @@
+/** Reusable data table component with sort and filter. */
+
+export interface DataTableOptions {
+  headers: { key: string; label: string }[];
+  rows: Record<string, string>[];
+  groupBy?: string;
+}
+
+export class DataTable {
+  private container: HTMLElement;
+  private headers: { key: string; label: string }[];
+  private allRows: Record<string, string>[];
+  private filteredRows: Record<string, string>[];
+  private groupBy?: string;
+  private sortKey: string | null = null;
+  private sortAsc = true;
+  private filterText = '';
+
+  constructor(container: HTMLElement, options: DataTableOptions) {
+    this.container = container;
+    this.headers = options.headers;
+    this.allRows = options.rows;
+    this.filteredRows = options.rows;
+    this.groupBy = options.groupBy;
+  }
+
+  render() {
+    this.container.innerHTML = '';
+
+    // Toolbar
+    const toolbar = document.createElement('div');
+    toolbar.className = 'table-toolbar';
+
+    const filterInput = document.createElement('input');
+    filterInput.className = 'slds-input filter-input';
+    filterInput.type = 'search';
+    filterInput.placeholder = 'Filter rows...';
+    filterInput.value = this.filterText;
+    filterInput.addEventListener('input', () => {
+      this.filterText = filterInput.value.toLowerCase();
+      this.applyFilter();
+      this.renderTable();
+    });
+
+    const countSpan = document.createElement('span');
+    countSpan.className = 'row-count';
+    countSpan.id = 'table-row-count';
+    this.updateCount(countSpan);
+
+    toolbar.appendChild(filterInput);
+    toolbar.appendChild(countSpan);
+    this.container.appendChild(toolbar);
+
+    this.renderTable();
+  }
+
+  private applyFilter() {
+    if (!this.filterText) {
+      this.filteredRows = this.allRows;
+      return;
+    }
+    this.filteredRows = this.allRows.filter((row) =>
+      Object.values(row).some((val) => val.toLowerCase().includes(this.filterText)),
+    );
+  }
+
+  private renderTable() {
+    // Remove existing table
+    const existing = this.container.querySelector('.data-table-wrapper');
+    if (existing) existing.remove();
+
+    const wrapper = document.createElement('div');
+    wrapper.className = 'data-table-wrapper';
+
+    const table = document.createElement('table');
+    table.className = 'data-table';
+
+    // Thead
+    const thead = document.createElement('thead');
+    const headerRow = document.createElement('tr');
+    for (const header of this.headers) {
+      const th = document.createElement('th');
+      th.textContent = header.label;
+      if (this.sortKey === header.key) {
+        const icon = document.createElement('span');
+        icon.className = 'sort-icon';
+        icon.textContent = this.sortAsc ? '\u25B2' : '\u25BC';
+        th.appendChild(icon);
+      }
+      th.addEventListener('click', () => this.handleSort(header.key));
+      headerRow.appendChild(th);
+    }
+    thead.appendChild(headerRow);
+    table.appendChild(thead);
+
+    // Tbody
+    const tbody = document.createElement('tbody');
+    const rows = this.filteredRows;
+
+    if (this.groupBy) {
+      let currentGroup = '';
+      for (const row of rows) {
+        const groupVal = row[this.groupBy] ?? '';
+        if (groupVal !== currentGroup) {
+          currentGroup = groupVal;
+          const groupRow = document.createElement('tr');
+          groupRow.className = 'group-header';
+          const groupTd = document.createElement('td');
+          groupTd.colSpan = this.headers.length;
+          groupTd.textContent = currentGroup;
+          const count = rows.filter((r) => r[this.groupBy!] === currentGroup).length;
+          groupTd.innerHTML += ` <span class="row-count">(${count} rows)</span>`;
+          groupRow.appendChild(groupTd);
+          tbody.appendChild(groupRow);
+        }
+        tbody.appendChild(this.createDataRow(row));
+      }
+    } else {
+      for (const row of rows) {
+        tbody.appendChild(this.createDataRow(row));
+      }
+    }
+
+    table.appendChild(tbody);
+    wrapper.appendChild(table);
+    this.container.appendChild(wrapper);
+
+    // Update count
+    const countEl = this.container.querySelector('#table-row-count') as HTMLElement;
+    if (countEl) this.updateCount(countEl);
+  }
+
+  private createDataRow(row: Record<string, string>): HTMLTableRowElement {
+    const tr = document.createElement('tr');
+    for (const header of this.headers) {
+      const td = document.createElement('td');
+      td.textContent = row[header.key] ?? '';
+      td.title = row[header.key] ?? '';
+      tr.appendChild(td);
+    }
+    return tr;
+  }
+
+  private handleSort(key: string) {
+    if (this.sortKey === key) {
+      this.sortAsc = !this.sortAsc;
+    } else {
+      this.sortKey = key;
+      this.sortAsc = true;
+    }
+    this.filteredRows.sort((a, b) => {
+      const va = a[key] ?? '';
+      const vb = b[key] ?? '';
+      const cmp = va.localeCompare(vb);
+      return this.sortAsc ? cmp : -cmp;
+    });
+    this.renderTable();
+  }
+
+  private updateCount(el: HTMLElement) {
+    const total = this.allRows.length;
+    const filtered = this.filteredRows.length;
+    el.textContent = filtered === total ? `${total} rows` : `${filtered} / ${total} rows`;
+  }
+
+  /** Update the table with new data (e.g., during incremental loading). */
+  updateRows(rows: Record<string, string>[]) {
+    this.allRows = rows;
+    this.applyFilter();
+    if (this.sortKey) {
+      const key = this.sortKey;
+      const asc = this.sortAsc;
+      this.filteredRows.sort((a, b) => {
+        const cmp = (a[key] ?? '').localeCompare(b[key] ?? '');
+        return asc ? cmp : -cmp;
+      });
+    }
+    this.renderTable();
+  }
+}

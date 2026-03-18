@@ -1,0 +1,37 @@
+/**
+ * SOQL field filtering and query construction utilities.
+ */
+
+/** Common system fields to skip when building SOQL queries. */
+export const SYSTEM_SKIP_FIELDS = new Set([
+  'Id', 'OwnerId', 'CreatedById', 'CreatedDate',
+  'LastModifiedById', 'SystemModstamp',
+  'IsDeleted', 'UserRecordAccessId',
+]);
+
+/** Filter out skip fields from a list of field API names. */
+export function filterFields(fieldApiNames: string[], skipFields: Set<string>): string[] {
+  return fieldApiNames.filter((f) => !skipFields.has(f));
+}
+
+/** Build a deduplicated SELECT field list from base fields + additional fields. */
+export function buildSelect(baseFields: readonly string[], additionalFields: string[], skipFields: Set<string>): string[] {
+  const filtered = filterFields(additionalFields, skipFields);
+  const seen = new Set<string>(baseFields);
+  const result = [...baseFields];
+  for (const f of filtered) {
+    if (!seen.has(f)) {
+      seen.add(f);
+      result.push(f);
+    }
+  }
+  return result;
+}
+
+/** Normalize a Salesforce field value for display/CSV output. */
+export function formatValue(value: unknown): string {
+  if (value === true) return 'TRUE';
+  if (value === false) return 'FALSE';
+  if (value === null || value === undefined) return '';
+  return String(value);
+}

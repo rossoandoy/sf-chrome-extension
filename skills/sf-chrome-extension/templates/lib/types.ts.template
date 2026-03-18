@@ -1,0 +1,51 @@
+/** Type definitions for {{PROJECT_NAME}}. */
+
+// --- Sample data row (replace with your own) ---
+export interface SampleRow {
+  objectApiName: string;
+  fieldApiName: string;
+  fieldLabel: string;
+  fieldDataType: string;
+  lastModifiedDate: string;
+}
+
+// --- Salesforce API responses ---
+export interface EntityDefinition {
+  QualifiedApiName: string;
+  Label: string;
+}
+
+export interface FieldDefinition {
+  QualifiedApiName: string;
+  Label: string;
+  DataType: string;
+}
+
+export interface FieldDef {
+  api: string;
+  label: string;
+  type: string;
+}
+
+export interface SoqlResult<T = Record<string, unknown>> {
+  totalSize: number;
+  done: boolean;
+  records: T[];
+  nextRecordsUrl?: string;
+}
+
+// --- Auth (cookie-based) ---
+export interface SessionInfo {
+  sessionId: string;
+  hostname: string;
+}
+
+export interface ConnectionState {
+  connected: boolean;
+  hostname?: string;
+  username?: string;
+}
+
+// --- Config categories ---
+export type ConfigCategory =
+  | 'sample';

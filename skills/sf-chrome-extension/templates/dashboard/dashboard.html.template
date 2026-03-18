@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="../styles/slds-subset.css">
+  <link rel="stylesheet" href="dashboard.css">
+  <title>{{PROJECT_NAME}} — Dashboard</title>
+</head>
+<body>
+  <!-- Header -->
+  <div class="slds-page-header">
+    <div class="slds-page-header__row">
+      <div class="slds-page-header__col-title">
+        <h1 class="slds-page-header__title">{{PROJECT_NAME}}</h1>
+      </div>
+      <div class="slds-page-header__col-actions">
+        <button id="btn-export-all" class="slds-button slds-button_brand" disabled>Export All XLSX</button>
+        <span id="connection-badge" class="slds-badge slds-badge_inverse">Checking...</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab Navigation -->
+  <div class="slds-tabs_default" id="tab-container">
+    <ul class="slds-tabs_default__nav" role="tablist">
+      <li class="slds-tabs_default__item slds-is-active" role="presentation">
+        <a class="slds-tabs_default__link" role="tab" data-tab="sample"
+           aria-selected="true">{{SAMPLE_OBJECT}} Fields</a>
+      </li>
+    </ul>
+
+    <!-- Tab Content -->
+    <div id="tab-content-sample" class="slds-tabs_default__content slds-show" role="tabpanel">
+      <!-- Populated by sample-tab.ts -->
+    </div>
+  </div>
+
+  <script src="dashboard.js" type="module"></script>
+</body>
+</html>
