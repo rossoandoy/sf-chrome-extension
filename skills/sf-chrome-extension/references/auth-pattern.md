@@ -1,5 +1,7 @@
 # Auth Pattern Reference
 
+> **出典**: Cookie ベース認証のアプローチは [Salesforce Inspector Reloaded](https://github.com/tprouvot/Salesforce-Inspector-reloaded)（MIT License）に着想を得ています。Inspector Reloaded のソースコード（特に `addon/background.js`）が実装の参考になります。
+
 ## Cookie ベース認証の仕組み
 
 SF にブラウザでログインすると `sid` cookie がセットされる。この値は REST API の Bearer トークンとして直接使用できる。Connected App や OAuth フローは不要。

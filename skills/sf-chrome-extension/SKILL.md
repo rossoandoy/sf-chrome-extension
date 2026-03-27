@@ -10,6 +10,8 @@ user-invocable: true
 
 # SF Chrome Extension Scaffold Generator
 
+> **Acknowledgment**: Cookie 認証方式は [Salesforce Inspector Reloaded](https://github.com/tprouvot/Salesforce-Inspector-reloaded)（MIT License）のアプローチに着想を得ています。
+
 Salesforce用Chrome拡張（MV3）の新規プロジェクトをscaffold生成し、開発をガイドするスキル。
 
 ## このスキルが提供するもの
