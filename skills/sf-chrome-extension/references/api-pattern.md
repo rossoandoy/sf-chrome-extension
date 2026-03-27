@@ -120,6 +120,35 @@ export async function fetch<Name>(
 - `buildCmdSelect(customFieldApis)`: Custom Metadata 用 SELECT リスト構築
 - `formatValue(value)`: `true`→`'TRUE'`, `false`→`'FALSE'`, `null`→`''`
 
+## REST describe API（EntityDefinition の代替）
+
+EntityDefinition は `IsCustom` 未対応 + `queryMore()` 非対応のため、代わりに REST describe を使用:
+
+```typescript
+// フィールド一覧取得（pagination 不要、全フィールド一括）
+GET /services/data/v62.0/sobjects/{objectApiName}/describe
+
+// レスポンス
+{
+  "name": "Account",
+  "label": "取引先",
+  "fields": [
+    { "name": "Name", "label": "名前", "type": "string", "custom": false },
+    { "name": "MyField__c", "label": "カスタム", "type": "string", "custom": true }
+  ]
+}
+```
+
+## CustomField（日付情報の取得）
+
+describe API ではフィールドの `CreatedDate` / `LastModifiedDate` が取れない。Tooling API の `CustomField` を使用:
+
+```sql
+SELECT DeveloperName, TableEnumOrId, CreatedDate, LastModifiedDate
+FROM CustomField
+WHERE TableEnumOrId = 'MyObject__c'
+```
+
 ## API 選択ガイド
 
 | 目的 | API | 関数 |

@@ -21,11 +21,14 @@ Salesforce用Chrome拡張（MV3）の新規プロジェクトをscaffold生成�
 ## アーキテクチャ概要
 
 - **認証**: SF ログイン済みブラウザの `sid` cookie を Bearer トークンとして利用（Connected App 不要）
-- **API**: REST API / Tooling API / SOQL で SF データを取得
+- **API**: REST API / Tooling API / SOQL / describe API で SF データを取得
+- **SW**: Cookie Broker パターン — SWはcookie取得のみ、API呼び出しはDashboardから直接（`references/sw-cookie-broker.md`）
 - **UI**: Popup（接続確認） → Dashboard（タブ切り替え + DataTable + エクスポート）
-- **ビルド**: esbuild（service-worker=iife, content=iife, pages=esm）
+- **ビルド**: esbuild（service-worker=iife, content=iife, pages=esm）または Vite + CRXJS（React使用時）
 - **テスト**: vitest
-- **スタイル**: SLDS サブセット
+- **スタイル**: SLDS サブセット（esbuild） または Tailwind CSS（React + Vite）
+
+> **React + Vite を使う場合**: `references/react-pattern.md` を参照。編集機能やマトリクスUIがある場合に推奨。
 
 ## Scaffold 生成手順
 
@@ -141,3 +144,13 @@ npm run build
 ### `chrome.runtime.sendMessage` のエラー
 - Service Worker が停止している可能性 → MV3 ではバックグラウンドが自動停止する
 - Extension context が invalidated → 拡張をリロード
+
+### EntityDefinition / FieldDefinition のエラー
+- `IsCustom` が存在しない、`queryMore()` 非対応等
+- 詳細: `references/gotchas.md`
+
+### SW内でのAPI呼び出しがタイムアウト
+- Cookie Broker パターンに移行
+- 詳細: `references/sw-cookie-broker.md`
+
+> **完全なトラブルシューティング**: `docs/TROUBLESHOOTING.md` を参照

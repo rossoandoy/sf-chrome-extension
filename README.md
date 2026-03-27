@@ -58,6 +58,14 @@ rm ~/.claude/skills/sf-chrome-extension  # シンボリックリンクの場合
 rm -rf ~/.claude/skills/sf-chrome-extension  # コピーの場合
 ```
 
+## ドキュメント
+
+| ドキュメント | 対象 | 内容 |
+|------------|------|------|
+| [開発ガイドライン](docs/DEVELOPMENT_GUIDE.md) | 開発者 | プロジェクト構成選択、アーキテクチャルール、コーディング規約 |
+| [ベストプラクティス](docs/BEST_PRACTICES.md) | 開発者 | DO / DON'T 一覧（認証・API・パフォーマンス・UI） |
+| [トラブルシューティング](docs/TROUBLESHOOTING.md) | 全員 | エラー別の原因と解決策 |
+
 ## リポジトリ構成
 
 ```
@@ -65,6 +73,10 @@ rm -rf ~/.claude/skills/sf-chrome-extension  # コピーの場合
 ├── install.sh
 ├── .claude-plugin/
 │   └── plugin.json
+├── docs/                         # チーム展開用ドキュメント
+│   ├── DEVELOPMENT_GUIDE.md      # 開発ガイドライン
+│   ├── BEST_PRACTICES.md         # ベストプラクティス集
+│   └── TROUBLESHOOTING.md        # トラブルシューティング辞典
 └── skills/
     └── sf-chrome-extension/
         ├── SKILL.md              # スキル定義
@@ -73,7 +85,10 @@ rm -rf ~/.claude/skills/sf-chrome-extension  # コピーの場合
         │   ├── auth-pattern.md
         │   ├── api-pattern.md
         │   ├── ui-pattern.md
-        │   └── esbuild-config.md
+        │   ├── esbuild-config.md
+        │   ├── sw-cookie-broker.md  # ★ SW Cookie Broker パターン
+        │   ├── gotchas.md           # ★ SF API ハマりポイント集
+        │   └── react-pattern.md     # ★ React + Vite + CRXJS パターン
         └── templates/            # scaffold テンプレート
             ├── manifest.json.template
             ├── package.json.template
