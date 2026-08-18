@@ -81,7 +81,7 @@ Popup は接続確認のみ。メイン機能は別タブの Dashboard で提供
 ```tsx
 function App() {
   // 1. chrome.tabs.query でアクティブタブURL取得
-  // 2. GET_SF_HOST でホスト名解決
+  // 2. getSfHost でホスト名解決
   // 3. GET_SESSION で sid Cookie 確認
   // 4. "Open Dashboard" ボタンで新タブ起動
 

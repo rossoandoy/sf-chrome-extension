@@ -79,13 +79,13 @@ chrome.cookies.get({ url: `https://${apiHost}`, name: 'sid' });
 
 | 入力 | 出力 |
 |------|------|
-| `trg2--extuat.sandbox.lightning.force.com` | `trg2--extuat.sandbox.my.salesforce.com` |
+| `mycompany--uat.sandbox.lightning.force.com` | `mycompany--uat.sandbox.my.salesforce.com` |
 | `mycompany.lightning.force.com` | `mycompany.my.salesforce.com` |
 | `foo--c.vf.force.com` | `foo.my.salesforce.com` |
 
 **`toApiHostname()` は必須**。Content Script の2ステップパターンで確実に変換:
-1. `GET_SF_HOST` で URL → API用ホスト名を解決
-2. `SF_HOST_DETECTED` でバックグラウンドに通知
+1. `getSfHost` メッセージで URL → API用ホスト名を解決
+2. `sfDetected` メッセージでバックグラウンドに通知
 
 ## 4. SObject Collection API
 
@@ -126,3 +126,44 @@ function escapeSoql(input: string): string {
 - `toolingQuery` は `queryMore()` に対応していないオブジェクトがある（EntityDefinition等）
 - Tooling API のレート制限は REST API とは別カウント
 - 一部のオブジェクトは Tooling API でしかアクセスできない（Flow, ValidationRule等）
+
+## 7. org / API バージョンでフィールド有無が違う（PermissionSet.IsMuted 等）
+
+`EntityDefinition.IsCustom`（§1）と同型の問題は他オブジェクトでも起きる。実例: `PermissionSet.IsMuted` 非対応の org で SOQL がエラーになり取得が全滅、33ファイル1341行の hotfix になった。
+
+**対策（3点セット）:**
+
+1. 第一手段が失敗する org を前提に設計する。relationship（`Profile.Name` 等）や新しめのフィールドを含む SOQL が失敗したら、**relationship なしの SOQL + 名前ベース判定**（例: DeveloperName の prefix / パターンで Muting 判定）へフォールバックする
+2. describe API または静的カタログで利用可能フィールドを事前確認できる構造にしておく
+3. **禁止フィールドが dist に混入していないことを CI スクリプトで検証**する（`scripts/assert-dist.mjs` 方式: ビルド成果物を grep し、当該フィールド名が含まれていたら CI を fail させる）
+
+**汎用原則:** 「第一手段が失敗する org を前提に describe / 静的カタログへフォールバックし、禁止フィールド混入は CI スクリプトで検証する」
+
+（出典: sf-permission-manager b956b7f, CHANGELOG [0.6.1]。同パターンは sf-custom-config-tool 3f11795, 45f525f でも反復）
+
+## 8. org 間比較は論理キーで突合する
+
+複数 org の設定を比較するツールでは、org 固有の ID（15/18桁 ID）で突合してはいけない。同じフィールドでも Sandbox ごとに ID が異なるため、Sandbox 間で同一のフィールドが「差異あり」と誤判定された実績がある。
+
+**対策:** `DeveloperName` / `QualifiedApiName` / `Fullname` 等の**論理キー**で突合する。ID は org 内でのリンク生成等にのみ使う。
+
+（出典: sf-custom-config-tool 9dc14e9 で発生 → b18b7b3 で修正）
+
+## 9. scaffold 直後の頻出手戻り（React + Vite 構成）
+
+初日の開発で立て続けに踏んだもの。scaffold 直後にまとめて確認する。
+
+- **Dashboard が真っ白**: PostCSS 設定漏れ（Tailwind が効かない）+ Vite の base path が絶対パスで `chrome-extension://` 配下のアセット解決に失敗する。`base: './'`（相対）にする
+- **API エラーが UI に出ない**: `enrichSession` 等の初期化処理をブロッキングで await していると、失敗時に UI が描画されずエラーも見えない。初期化は non-blocking にしてエラーを UI に表示する
+- **React の stale closure**: `loadFieldsForObject` のようなコールバックが古い state を掴む。依存配列と `useCallback` / 関数型 setState を確認する
+- **非同期 describe 後にソートが飛ぶ**: describe 完了後にラベルを差し替えると、ソート済みのテーブルが再ソートされず表示順が崩れる。ラベル更新時にソート状態を再適用する
+
+（出典: sf-permission-manager 初日 bfabf7e, 7eeeec6, cc3d149, 87d43e4）
+
+## 10. accessToken / sid cookie を平文で永続化しない
+
+`accessToken` や `sid` cookie を `chrome.storage.local` に平文で永続化してはいけない（拡張の storage はディスクに平文で残る）。
+
+**対策:** 保存が必要な場合は `chrome.storage.session` を使う（ブラウザ終了で破棄される）。基本は都度 `chrome.cookies.get()` で取得し、永続化自体を避ける。
+
+（出典: sf-permission-manager の `.claude/rules` 間の矛盾として監査で検出。rules/chrome-extension.md が平文 local 保存を規定し、rules/sf-api.md および sf-custom-config-tool CLAUDE.md と矛盾していた）

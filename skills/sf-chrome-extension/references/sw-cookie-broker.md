@@ -27,10 +27,10 @@ MV3 の Service Worker は30秒でタイムアウトするため、**SW内でSF 
 
 | type | 入力 | 出力 | 用途 |
 |------|------|------|------|
-| `GET_SF_HOST` | `{ url }` | `{ sfHost }` | URLからAPI用ホスト名を解決 |
+| `getSfHost` | `{ url }` | `{ sfHost }` | URLからAPI用ホスト名を解決 |
 | `GET_SESSION` | `{ hostname }` | `{ sessionId, hostname }` | sid Cookie を取得 |
 | `GET_STATUS` | なし | `{ connected, hostname }` | 接続状態チェック |
-| `SF_HOST_DETECTED` | `{ sfHost, ...}` | `{ ok }` | Content Script からの通知 |
+| `sfDetected` | `{ sfHost, ...}` | `{ ok }` | Content Script からの通知 |
 | `GET_DETECTED_OBJECT` | なし | `{ objectApiName }` | 最後に検出したオブジェクト |
 
 ## なぜこのパターンか
@@ -85,7 +85,7 @@ async function handleMessage(message) {
   switch (message.type) {
     case 'GET_SESSION':
       return handleGetSession(message.hostname);
-    case 'GET_SF_HOST':
+    case 'getSfHost':
       return { sfHost: getSfHostFromUrl(message.url) };
     case 'GET_STATUS':
       return checkConnectionStatus();

@@ -45,7 +45,7 @@ Salesforce用Chrome拡張（MV3）の新規プロジェクトをscaffold生成�
 
 ### 2. ファイル生成
 
-`~/.claude/skills/sf-chrome-extension/templates/` 内の全テンプレートファイルを読み込み、以下のプレースホルダーを置換してプロジェクトディレクトリに書き出す：
+このスキルフォルダの `templates/` 内の全テンプレートファイルを読み込み、以下のプレースホルダーを置換してプロジェクトディレクトリに書き出す：
 
 | プレースホルダー | 内容 |
 |---|---|
@@ -58,7 +58,35 @@ Salesforce用Chrome拡張（MV3）の新規プロジェクトをscaffold生成�
 
 ### 3. アイコン生成
 
-`icons/` ディレクトリに 16x16, 48x48, 128x128 のプレースホルダーアイコンを作成する（SVG→PNG変換、または単色PNGを生成）。
+`icons/` ディレクトリに 16x16, 48x48, 128x128 のプレースホルダーアイコンを作成する。
+
+**デフォルト手順**: Python 標準ライブラリ（zlib + struct）で単色 PNG を3サイズ生成する（外部依存なし・動作確認済み）:
+
+```bash
+mkdir -p icons && python3 -c "
+import zlib, struct
+def chunk(t, d):
+    return struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d))
+def png(path, size, rgb):
+    raw = (b'\x00' + bytes(rgb) * size) * size
+    ihdr = struct.pack('>IIBBBBB', size, size, 8, 2, 0, 0, 0)
+    open(path, 'wb').write(b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', ihdr) + chunk(b'IDAT', zlib.compress(raw)) + chunk(b'IEND', b''))
+for s in (16, 48, 128):
+    png(f'icons/icon{s}.png', s, (0, 112, 210))
+"
+```
+
+Pillow がインストール済みの環境では以下でも可:
+
+```bash
+python3 -c "
+from PIL import Image
+for s in (16, 48, 128):
+    Image.new('RGB', (s, s), (0, 112, 210)).save(f'icons/icon{s}.png')
+"
+```
+
+**SVG→PNG 変換に切り替えるのは、ロゴ SVG をユーザーが提供した場合のみ**（それ以外は上記の単色 PNG で十分）。
 
 ### 4. 初期セットアップ
 
@@ -68,7 +96,10 @@ npm install
 npm run build
 ```
 
-ビルドが成功することを確認する。
+以下を確認する:
+
+- ビルドが成功すること
+- `dist/icons/icon16.png` / `icon48.png` / `icon128.png` が存在すること（無いとビルドは成功するが chrome://extensions での読み込みが Could not load icon で失敗する）
 
 ### 5. ユーザーへの案内
 
@@ -101,6 +132,7 @@ npm run build
    - fetcher呼び出し → DataTable生成 → CSV/XLSXエクスポートボタン
 2. `dashboard/dashboard.html` に tab nav item + tab content div を追加
 3. `dashboard/dashboard.ts` に:
+   - `import { onTabFirstActivate } from './components/tab-container'`（未 import の場合）
    - `import { init<Name>Tab } from './components/<name>-tab'`
    - `onTabFirstActivate('<categoryId>', () => init<Name>Tab(container))`
 
@@ -155,4 +187,4 @@ npm run build
 - Cookie Broker パターンに移行
 - 詳細: `references/sw-cookie-broker.md`
 
-> **完全なトラブルシューティング**: `docs/TROUBLESHOOTING.md` を参照
+> **完全なトラブルシューティング**: `references/gotchas.md` を参照
